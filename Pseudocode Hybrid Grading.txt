@@ -1,0 +1,33 @@
+FUNCTION SubmitQuiz(attempt_id):
+
+    SET total_score = 0
+    SET has_pending_manual_grading = FALSE
+
+    FOR EACH answer IN StudentAnswers WHERE attempt_id = attempt_id:
+        
+        GET question_type FROM Questions WHERE question_id = answer.question_id
+
+        IF question_type == 'multiple_choice':
+            GET correct_option_id FROM QuestionOptions
+            IF answer.selected_option_id == correct_option_id:
+                score = question.points
+            ELSE:
+                score = 0
+            
+            UPDATE StudentAnswers.score_awarded = score
+            total_score += score
+
+        ELSE IF question_type IN ('essay', 'file_upload'):
+            has_pending_manual_grading = TRUE
+            // score_awarded tetap 0 (default)
+    
+    IF has_pending_manual_grading == TRUE:
+        UPDATE QuizAttempts
+            SET status = 'submitted',
+                total_score = total_score
+    ELSE:
+        UPDATE QuizAttempts
+            SET status = 'graded',
+                total_score = total_score
+
+END FUNCTION
